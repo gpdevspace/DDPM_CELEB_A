@@ -1,0 +1,20 @@
+# Environments
+.venv/
+__pycache__/
+*.pyc
+
+# Data & model artifacts (regenerated, not versioned)
+data/
+checkpoints/
+*.pt
+*.ckpt
+
+# HF datasets cache (if placed locally)
+.cache/
+
+# OS
+.DS_Store
+
+# The paper PDF is large; keep the repo light
+DDPM_2020.pdf
+plans/

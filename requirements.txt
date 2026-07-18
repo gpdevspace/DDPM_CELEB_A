@@ -1,0 +1,10 @@
+# DDPM From Scratch — Python 3.12 (torch wheels lag newer Pythons)
+# Create env:  uv venv --python 3.12 .venv && uv pip install -r requirements.txt
+torch==2.13.0
+torchvision==0.28.0
+datasets==5.0.0
+Pillow==12.3.0
+numpy==2.5.1
+tqdm==4.68.4
+matplotlib==3.11.0
+gradio==6.20.0
