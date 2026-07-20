@@ -1,7 +1,7 @@
 # Phase 1 — The Forward Process
 
 > Goal of this phase: understand, with no neural network involved, exactly how a
-> clean face is turned into pure Gaussian noise — and why we can do it in a single
+> clean digit is turned into pure Gaussian noise — and why we can do it in a single
 > step instead of simulating 1000 tiny steps.
 
 Notation follows Ho, Jain & Abbeel (2020) directly: bold symbols ($\mathbf{x}_t$,
@@ -47,14 +47,21 @@ $\beta_t$ are the *variance schedule* — fixed in advance, never learned.
 **Linear schedule (this repo, matching the paper):** $\beta_1 = 10^{-4}$, linearly
 up to $\beta_T = 0.02$.
 
-**A note on image resolution:** everything in this file ($q_{\text{sample}}$,
-$\bar\alpha_t$, the schedule) is completely resolution-independent — it operates
-on whatever tensor shape $\mathbf{x}_0$ happens to be. The *target* resolution
-for this project is **32×32** (not the more common 64×64), a decision made after
-directly timing real forward+backward passes on the training machine (Apple M5,
-MPS backend): 32×32 trains a full CelebA epoch in ~6–7 minutes vs. ~26 minutes
-at 64×64, keeping the whole train → inspect → retrain loop fast enough to stay
-interactive. See `data.py` for the resize step.
+**A note on image resolution and dataset:** everything in this file
+($q_{\text{sample}}$, $\bar\alpha_t$, the schedule) is completely
+resolution- and channel-independent — it operates on whatever tensor shape
+$\mathbf{x}_0$ happens to be.
+
+The target is **MNIST at 32×32, grayscale**, chosen against a hard budget of
+**20 minutes total training time** on this machine (~3,800 gradient steps). Ten
+classes of high-contrast strokes on a uniform background genuinely converges in that
+budget, and exercises every mechanism in the paper.
+
+MNIST is natively 28×28 and is **zero-padded** to 32×32, not resized. The reason is
+worth knowing: `unet.py` places its single self-attention layer by *absolute* spatial
+size (16×16), and at 28×28 the U-Net stages would run 28→14→7 — never touching 16, so
+attention would be **silently dropped**. Padding keeps the architecture, and every
+claim about it in `notes/phase2_unet.md`, exactly true. See `data.py`.
 
 ---
 
@@ -141,7 +148,7 @@ Concrete decay for this repo's linear schedule:
 | 500 | 0.07780 | 0.2789 | 0.9603 | 0.08 |
 | 999 | 0.00004 | 0.0064 | 1.0000 | 0.00 |
 
-Note the crossover: $\mathrm{SNR}(t)\approx 1$ near $t\approx 259$, so the face
+Note the crossover: $\mathrm{SNR}(t)\approx 1$ near $t\approx 259$, so the digit
 is already mostly gone by the midpoint of the chain. That is a known quirk of
 the *linear* schedule at low resolution — it spends many late steps on
 near-pure noise.
@@ -173,7 +180,7 @@ Effect, measured on this machine:
 The cosine curve pushes the crossover out to the true midpoint, so the model
 gets meaningful signal across *all* timesteps rather than wasting the back half
 on near-pure noise. `assets/forward_process.png` shows both rows on the same
-face (linear top, cosine bottom): the cosine face stays recognizable much later.
+digit (linear top, cosine bottom): the cosine digit stays recognizable much later.
 
 We default to **linear** (faithful to the 2020 paper) but can flip to cosine by
 passing `schedule="cosine"` to `NoiseSchedule`. We'll pick the training schedule
@@ -197,7 +204,7 @@ zero-centered inputs with order-1 magnitude. At sampling time we invert this
 
 | # | Check | Where |
 |---|-------|-------|
-| 1 | A real face at $t=0,100,\ldots,999$ visibly dissolves to noise | `assets/forward_process.png` |
+| 1 | A real digit at $t=0,100,\ldots,999$ visibly dissolves to noise | `assets/forward_process.png` |
 | 2 | $\bar\alpha_t$ monotonically decreasing; $\approx1$ at start, $\approx0$ at end | `python noise_schedule.py` |
 | 3 | $\mathbf{x}_T$ has mean $\approx 0$, std $\approx 1$ (looks like $\mathcal{N}(\mathbf{0},\mathbf{I})$) | `python noise_schedule.py` |
 | 4 | $q_{\text{sample}}$ is reproducible under a fixed seed; shapes preserved | `python noise_schedule.py` |

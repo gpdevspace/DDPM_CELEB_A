@@ -51,7 +51,7 @@ def cosine_beta_schedule(T: int, s: float = 0.008) -> torch.Tensor:
     The small offset s = 0.008 stops beta_1 from being exactly 0. Betas are
     clipped to <= 0.999 for numerical safety near t = T.
 
-    Why bother: the linear schedule drives SNR below 1 by ~t=240 (the face is
+    Why bother: the linear schedule drives SNR below 1 by ~t=259 (the digit is
     basically gone at the halfway point), wasting the back half of the chain on
     near-pure noise. The cosine curve keeps signal around much longer, so the
     model gets useful gradient signal across *all* timesteps.
